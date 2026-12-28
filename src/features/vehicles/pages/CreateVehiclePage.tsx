@@ -202,7 +202,8 @@ export default function EditVehiclePage() {
 
     const loadVehicle = async () => {
       if (!id) {
-        setSubmitError("Vehicle ID is missing.");
+        setVehicle(null);
+        setSubmitError("");
         setIsLoading(false);
         return;
       }
@@ -316,11 +317,11 @@ export default function EditVehiclePage() {
   };
 
   const handleSubmit = async (values: VehicleFormValues) => {
-    if (!id || !vehicle) return;
+    if (id && !vehicle) return;
 
     setSubmitError("");
 
-    if (existingImages.length + newImages.length === 0) {
+    if ((id ? existingImages.length : 0) + newImages.length === 0) {
       setSubmitError("A vehicle must have at least one image.");
       return;
     }
@@ -346,11 +347,12 @@ export default function EditVehiclePage() {
 
     formData.append("features", JSON.stringify(features));
 
-    // Tell the backend which existing images should remain.
-    formData.append(
-      "keepImagePublicIds",
-      JSON.stringify(existingImages.map((image) => image.publicId))
-    );
+    if (id) {
+      formData.append(
+        "keepImagePublicIds",
+        JSON.stringify(existingImages.map((image) => image.publicId))
+      );
+    }
 
     if (values.vin.trim()) {
       formData.append("vin", values.vin.trim().toUpperCase());
@@ -388,33 +390,50 @@ export default function EditVehiclePage() {
     try {
       setIsSubmitting(true);
 
-      const response = await vehicleService.updateVehicle(
-        id,
-        formData
-      );
+      const response = id
+        ? await vehicleService.updateVehicle(id, formData)
+        : await vehicleService.createVehicle(formData);
 
       if (!response.success) {
-        throw new Error(response.message || "Failed to update vehicle.");
+        throw new Error(
+          response.message ||
+            `Failed to ${id ? "update" : "create"} vehicle.`
+        );
       }
 
       notifications.show({
-        title: "Vehicle updated",
-        message: response.message || "Vehicle details updated successfully.",
+        title: id ? "Vehicle updated" : "Vehicle created",
+        message:
+          response.message ||
+          `Vehicle ${id ? "updated" : "created"} successfully.`,
         color: "green",
         icon: <IconCheck size={18} />,
       });
 
-      navigate(`/vehicles/${id}`);
-    } catch (error: any) {
+      navigate(id ? `/vehicles/${id}` : "/vehicles");
+    } catch (error: unknown) {
+      const apiMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof error.response === "object" &&
+        error.response !== null &&
+        "data" in error.response &&
+        typeof error.response.data === "object" &&
+        error.response.data !== null &&
+        "message" in error.response.data &&
+        typeof error.response.data.message === "string"
+          ? error.response.data.message
+          : null;
       const message =
-        error.response?.data?.message ||
-        error.message ||
-        "Something went wrong while updating the vehicle.";
+        apiMessage ||
+        (error instanceof Error ? error.message : null) ||
+        `Something went wrong while ${id ? "updating" : "creating"} the vehicle.`;
 
       setSubmitError(message);
 
       notifications.show({
-        title: "Unable to update vehicle",
+        title: `Unable to ${id ? "update" : "create"} vehicle`,
         message,
         color: "red",
         icon: <IconAlertCircle size={18} />,
@@ -432,7 +451,7 @@ export default function EditVehiclePage() {
     );
   }
 
-  if (!vehicle) {
+  if (id && !vehicle) {
     return (
       <Stack gap="md">
         <Alert color="red" icon={<IconAlertCircle size={18} />}>
@@ -449,7 +468,7 @@ export default function EditVehiclePage() {
     );
   }
 
-  if (vehicle.status === "ARCHIVED") {
+  if (vehicle?.status === "ARCHIVED") {
     return (
       <Stack gap="md">
         <Alert color="orange" title="Archived vehicle">
@@ -457,7 +476,9 @@ export default function EditVehiclePage() {
         </Alert>
         <Button
           variant="default"
-          onClick={() => navigate(`/vehicles/${vehicle._id}`)}
+          onClick={() =>
+            navigate(vehicle ? `/vehicles/${vehicle._id}` : "/vehicles")
+          }
         >
           Back to vehicle details
         </Button>
@@ -484,16 +505,18 @@ export default function EditVehiclePage() {
               INVENTORY MANAGEMENT
             </Text>
             <Title order={2} c="#18242C">
-              Edit Vehicle
+              {id ? "Edit Vehicle" : "Add Vehicle"}
             </Title>
             <Text size="sm" c="dimmed">
-              Update {vehicle.make} {vehicle.model} details.
+              {vehicle
+                ? `Update ${vehicle.make} ${vehicle.model} details.`
+                : "Add a vehicle to your inventory."}
             </Text>
           </Box>
         </Group>
 
         <Badge color="gold" variant="light" size="lg">
-          Editing Listing
+          {id ? "Editing Listing" : "New Listing"}
         </Badge>
       </Group>
 
@@ -747,7 +770,9 @@ export default function EditVehiclePage() {
             </Group>
 
             <Text size="xs" c="dimmed" mb="lg">
-              Remove images you no longer want, or upload additional images.
+              {id
+                ? "Remove images you no longer want, or upload additional images."
+                : "Upload at least one image for this vehicle."}
             </Text>
 
             {existingImages.length > 0 && (
@@ -902,7 +927,9 @@ export default function EditVehiclePage() {
                 variant="subtle"
                 color="gray"
                 type="button"
-                onClick={() => navigate(`/vehicles/${vehicle._id}`)}
+                onClick={() =>
+                  navigate(vehicle ? `/vehicles/${vehicle._id}` : "/vehicles")
+                }
               >
                 Cancel
               </Button>
@@ -914,7 +941,7 @@ export default function EditVehiclePage() {
                 loading={isSubmitting}
                 disabled={isSubmitting}
               >
-                Save Changes
+                {id ? "Save Changes" : "Create Vehicle"}
               </Button>
             </Group>
           </Paper>
