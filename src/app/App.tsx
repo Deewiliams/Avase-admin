@@ -11,6 +11,7 @@ import CreateVehiclePage from "../features/vehicles/pages/CreateVehiclePage";
 import VehicleDetailsPage from "../features/vehicles/pages/VehicleDetailsPage";
 import EditVehiclePage from "../features/vehicles/pages/CreateVehiclePage";
 import EnquiriesPage from "../features/enquiries/EnquiriesPage";
+import AdvertsPage from "../features/adverts/AdvertsPage";
 
 function PublicRoute() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="vehicles/:id" element={<VehicleDetailsPage />} />
           <Route path="vehicles/:id/edit" element={<EditVehiclePage />} />
           <Route path="inquiries" element={<EnquiriesPage />} />
+          <Route path="adverts" element={<AdvertsPage />} />
           <Route
             path="/vehicles/*"
             element={

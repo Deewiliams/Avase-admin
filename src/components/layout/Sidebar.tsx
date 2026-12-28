@@ -4,6 +4,7 @@ import {
   IconMessageCircle,
   IconUsers,
   IconSettings,
+  IconPhoto,
 } from "@tabler/icons-react";
 import { NavLink as RouterNavLink, useLocation } from "react-router-dom";
 import { Box, Group, Image, NavLink, Stack, Text } from "@mantine/core";
@@ -26,6 +27,12 @@ const navigationItems = [
     description: "Manage inventory",
     icon: IconCar,
     path: "/vehicles",
+  },
+  {
+    label: "Adverts",
+    description: "Manage promotional images",
+    icon: IconPhoto,
+    path: "/adverts",
   },
   {
     label: "Inquiries",
